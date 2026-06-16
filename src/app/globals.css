@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-pretendard: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --background: #f4f8ff;
+  --foreground: #172033;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--foreground);
+  background:
+    radial-gradient(circle at 50% -14rem, rgba(59, 130, 246, 0.22), transparent 34rem),
+    linear-gradient(180deg, #f8fbff 0%, #eef5ff 46%, #f8fbff 100%);
+  font-family: var(--font-pretendard);
+}
+
+body::selection {
+  color: #020617;
+  background: #67e8f9;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.road-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.road-grid::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8rem;
+  width: min(76vw, 34rem);
+  height: 125vh;
+  transform: translateX(-50%) perspective(620px) rotateX(58deg);
+  background:
+    linear-gradient(90deg, transparent 0 48%, rgba(59, 130, 246, 0.12) 49% 51%, transparent 52% 100%),
+    repeating-linear-gradient(180deg, transparent 0 72px, rgba(59, 130, 246, 0.08) 74px 76px, transparent 78px 140px);
+  opacity: 0.45;
+  mask-image: linear-gradient(180deg, transparent 0%, black 22%, black 76%, transparent 100%);
+}
+
+.glass-panel {
+  border: 1px solid rgba(37, 99, 235, 0.1);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 24px 70px rgba(30, 64, 175, 0.1);
+  backdrop-filter: blur(18px);
+}
+
+.screen-shell {
+  width: min(100%, 430px);
+  min-height: 100dvh;
+}
+
+.dash-card {
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 16px 44px rgba(30, 64, 175, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.result-section {
+  border-top: 1px solid rgba(37, 99, 235, 0.12);
+  padding-top: 1rem;
+}
+
+.primary-card {
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  background: #ffffff;
+  box-shadow: 0 18px 54px rgba(30, 64, 175, 0.1);
+}
+
+.story-card-bg {
+  background:
+    radial-gradient(circle at 50% 18%, var(--story-accent-soft), transparent 28%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08), transparent 28%),
+    linear-gradient(180deg, #05070b 0%, #101624 55%, #05070b 100%);
+}
