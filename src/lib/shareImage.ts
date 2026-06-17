@@ -1,12 +1,21 @@
 import { toPng } from "html-to-image";
 
+export function createSafeFileName(name: string) {
+  const safeName = name
+    .replace(/[\\/:*?"<>|]/g, "")
+    .replace(/\s+/g, "-")
+    .slice(0, 48);
+
+  return `MyCarType-${safeName || "result"}.png`;
+}
+
 export async function downloadStoryCard(node: HTMLElement, fileName: string) {
   const dataUrl = await toPng(node, {
     width: 1080,
     height: 1920,
     pixelRatio: 1,
     cacheBust: true,
-    backgroundColor: "#f4f8ff",
+    backgroundColor: "#f5f5f7",
     style: {
       transform: "scale(1)",
       transformOrigin: "top left",

@@ -1,26 +1,27 @@
 "use client";
 
-import { AlertTriangle, Clipboard, Download, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, ChevronDown, Clipboard, Download, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { StoryCard } from "@/components/StoryCard";
-import { copyCurrentLink, downloadStoryCard } from "@/lib/shareImage";
+import { copyCurrentLink, createSafeFileName, downloadStoryCard } from "@/lib/shareImage";
 import type { CalculatedResult } from "@/types/test";
 
 type ResultScreenProps = {
   calculated: CalculatedResult;
+  showRestoreNotice: boolean;
   onRestart: () => void;
 };
 
 function InfoBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="result-section space-y-2">
-      <h3 className="text-sm font-black text-blue-700">{title}</h3>
-      <div className="text-base font-semibold leading-7 text-slate-700">{children}</div>
+      <h3 className="text-sm font-semibold text-[#0066cc]">{title}</h3>
+      <div className="text-[17px] font-normal leading-[1.47] text-[#333333]">{children}</div>
     </section>
   );
 }
 
-export function ResultScreen({ calculated, onRestart }: ResultScreenProps) {
+export function ResultScreen({ calculated, showRestoreNotice, onRestart }: ResultScreenProps) {
   const { main, sub } = calculated;
   const storyRef = useRef<HTMLDivElement>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -34,10 +35,15 @@ export function ResultScreen({ calculated, onRestart }: ResultScreenProps) {
     setToast("");
 
     try {
-      await downloadStoryCard(storyRef.current, `MyCarType-${main.name}.png`);
-      setToast("스토리 카드가 저장됐어요. 인스타에 바로 올려도 좋아요.");
+      await downloadStoryCard(storyRef.current, createSafeFileName(main.name));
+      setToast("스토리 카드가 저장됐어요. 다운로드 폴더에서 확인해 보세요.");
     } catch {
-      setToast("카드 저장이 막혔어요. 브라우저 다운로드 권한을 확인한 뒤 다시 눌러주세요.");
+      try {
+        await copyCurrentLink();
+        setToast("카드 저장이 막혀 테스트 링크를 대신 복사했어요. 다른 브라우저에서 다시 저장할 수도 있어요.");
+      } catch {
+        setToast("카드 저장이 막혔어요. 주소창 링크를 직접 복사하거나 다른 브라우저에서 다시 시도해 주세요.");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -54,86 +60,110 @@ export function ResultScreen({ calculated, onRestart }: ResultScreenProps) {
 
   return (
     <section className="flex min-h-dvh justify-center px-5 py-6">
-      <div className="screen-shell mx-auto space-y-5">
-          <div className="space-y-5">
-            <div className="mb-5 flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-black text-blue-700 shadow-sm">
-                <Sparkles size={16} />
-                취향 판정 완료
-              </div>
-              <span className="text-5xl">{main.emoji}</span>
-            </div>
-            <p className="text-xs font-black tracking-[0.12em] text-slate-400">당신의 자동차 타입은</p>
-            <h1 className="mt-3 break-keep text-[2.35rem] font-black leading-[1.08] tracking-normal text-slate-950">{main.name}</h1>
-            <p className="mt-4 text-xl font-black leading-8" style={{ color: main.accent }}>
-              {main.tagline}
+      <div className="screen-shell mx-auto space-y-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-5">
+          {showRestoreNotice ? (
+            <p className="rounded-full bg-white px-4 py-2 text-center text-sm font-normal text-[#0066cc]" role="status">
+              저장된 결과를 이어서 보여드려요.
             </p>
+          ) : null}
+
+          <div className="mb-5 flex items-center justify-between">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0066cc]">
+              <Sparkles size={16} />
+              취향 판정 완료
             </div>
-
-        <div className="sticky top-3 z-20 grid grid-cols-2 gap-3 rounded-lg border border-blue-100 bg-white/90 p-3 shadow-xl backdrop-blur">
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={isSaving}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-3 text-sm font-black text-white transition active:scale-[0.98] disabled:opacity-60"
-          >
-            <Download size={17} />
-            {isSaving ? "저장 중" : "카드 저장"}
-          </button>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-3 text-sm font-black text-blue-700 transition active:scale-[0.98]"
-          >
-            <Clipboard size={17} />
-            링크 복사
-          </button>
+            <span className="text-5xl">{main.emoji}</span>
+          </div>
+          <p className="text-sm font-normal text-[#7a7a7a]">당신의 자동차 타입은</p>
+          <h1 className="mt-3 break-keep text-[40px] font-semibold leading-[1.1] tracking-normal text-[#1d1d1f]">{main.name}</h1>
+          <p className="mt-4 text-[21px] font-semibold leading-[1.24]" style={{ color: main.accent }}>
+            {main.tagline}
+          </p>
         </div>
 
-        <p className="-mt-2 text-center text-xs font-bold text-slate-500">
-          카드는 1080x1920 스토리 비율로 저장됩니다.
-        </p>
-
-        {toast ? <p className="rounded-lg bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700">{toast}</p> : null}
-
-        <div className="primary-card rounded-lg p-5">
-          <p className="text-base font-bold leading-8 text-slate-700">{main.description}</p>
+        <div className="sticky bottom-4 z-20 rounded-[26px] border border-[#e0e0e0] bg-white/95 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isSaving}
+              aria-busy={isSaving}
+              aria-label={`${main.name} 결과 스토리 카드 저장하기`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#0066cc] px-4 py-3 text-sm font-normal text-white transition active:scale-95 disabled:opacity-60"
+            >
+              <Download size={17} />
+              {isSaving ? "저장 중" : "카드 저장"}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="My Car Type 테스트 링크 복사하기"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#f5f5f7] px-4 py-3 text-sm font-normal text-[#0066cc] transition active:scale-95"
+            >
+              <Clipboard size={17} />
+              링크 복사
+            </button>
+          </div>
+          <p className="mt-2 text-center text-xs font-normal text-[#7a7a7a]">1080x1920 스토리 카드</p>
         </div>
 
-        <div className="primary-card space-y-3 rounded-lg p-4">
-          <h2 className="inline-flex items-center gap-2 text-lg font-black text-slate-950">
-            <AlertTriangle size={19} className="text-rose-500" />
+        {toast ? (
+          <p className="rounded-[18px] bg-white px-5 py-4 text-sm font-normal text-[#0066cc]" role="status" aria-live="polite">
+            {toast}
+          </p>
+        ) : null}
+
+        <div className="primary-card rounded-[18px] p-6">
+          <p className="text-[17px] font-normal leading-[1.47] text-[#333333]">{main.description}</p>
+        </div>
+
+        <div className="primary-card space-y-3 rounded-[18px] p-6">
+          <h2 className="inline-flex items-center gap-2 text-[21px] font-semibold text-[#1d1d1f]">
+            <AlertTriangle size={19} className="text-[#0066cc]" />
             위험 신호
           </h2>
           {main.dangerSigns.map((sign) => (
-            <div key={sign} className="rounded-lg bg-rose-50 p-4 text-base font-black leading-7 text-slate-800">
+            <div key={sign} className="rounded-[18px] bg-[#f5f5f7] p-4 text-[17px] font-normal leading-[1.47] text-[#1d1d1f]">
               {sign}
             </div>
           ))}
         </div>
 
-        <div className="primary-card rounded-lg p-5">
-          <h3 className="inline-flex items-center gap-2 text-sm font-black text-blue-700">
+        <div className="primary-card rounded-[18px] p-6">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-[#0066cc]">
             <MessageCircle size={17} />
             친구가 보는 당신
           </h3>
-          <p className="mt-3 text-xl font-black leading-8 text-slate-950">“{main.friendView}”</p>
+          <p className="mt-3 text-[21px] font-semibold leading-[1.24] text-[#1d1d1f]">“{main.friendView}”</p>
         </div>
 
-        <div className="primary-card grid gap-4 rounded-lg p-5">
-          <InfoBlock title="어울리는 차">{main.matchingCars}</InfoBlock>
-          <InfoBlock title="추천 금지 / 주의할 차">{main.cautionCar}</InfoBlock>
-          <InfoBlock title="숨은 욕망">{main.hiddenDesire}</InfoBlock>
-          <InfoBlock title="숨은 부캐">
-            <span className="font-black text-slate-950">{sub.name}</span>
-            <span className="ml-1">{sub.emoji}</span>
-          </InfoBlock>
-        </div>
+        <details className="details-card primary-card rounded-[18px] p-6">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+            <span>
+              <span className="block text-[17px] font-semibold leading-[1.24] text-[#0066cc]">내 취향 자세히 보기</span>
+              <span className="mt-1 block text-sm font-normal leading-5 text-[#7a7a7a]">추천 차종, 주의할 차, 숨은 부캐</span>
+            </span>
+            <span className="details-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition">
+              <ChevronDown size={18} />
+            </span>
+          </summary>
+          <div className="mt-5 grid gap-4">
+            <InfoBlock title="어울리는 차">{main.matchingCars}</InfoBlock>
+            <InfoBlock title="추천 금지 / 주의할 차">{main.cautionCar}</InfoBlock>
+            <InfoBlock title="숨은 욕망">{main.hiddenDesire}</InfoBlock>
+            <InfoBlock title="숨은 부캐">
+              <span className="font-semibold text-[#1d1d1f]">{sub.name}</span>
+              <span className="ml-1">{sub.emoji}</span>
+            </InfoBlock>
+          </div>
+        </details>
 
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-lg border border-blue-100 bg-white px-4 py-4 text-base font-black text-blue-700 shadow-sm transition hover:bg-blue-50 active:scale-[0.98]"
+          aria-label="My Car Type 테스트 처음부터 다시 하기"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#0066cc] bg-white px-5 py-3 text-[17px] font-normal text-[#0066cc] transition active:scale-95"
         >
           <RotateCcw size={18} />
           다시 들키기

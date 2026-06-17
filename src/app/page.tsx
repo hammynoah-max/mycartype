@@ -11,8 +11,10 @@ import type { AnswerOption } from "@/types/test";
 type Step = "start" | "question" | "result";
 
 const STORAGE_KEY = "my-car-type-progress";
+const STORAGE_VERSION = 1;
 
 type SavedProgress = {
+  version: number;
   step: Step;
   currentIndex: number;
   answerIds: string[];
@@ -27,6 +29,8 @@ export default function Home() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Array<AnswerOption | undefined>>([]);
   const [hasRestored, setHasRestored] = useState(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+  const [showRestoreNotice, setShowRestoreNotice] = useState(false);
 
   const calculated = useMemo(() => {
     const completedAnswers = answers.filter(Boolean) as AnswerOption[];
@@ -43,16 +47,25 @@ export default function Home() {
 
     try {
       const saved = JSON.parse(rawProgress) as SavedProgress;
+
+      if (saved.version !== STORAGE_VERSION) {
+        window.localStorage.removeItem(STORAGE_KEY);
+        setHasRestored(true);
+        return;
+      }
+
       const restoredAnswers = saved.answerIds.map((answerId) => findAnswerById(answerId)).filter(Boolean) as AnswerOption[];
 
       if (saved.step === "result" && restoredAnswers.length === questions.length) {
         setAnswers(restoredAnswers);
         setCurrentIndex(questions.length - 1);
         setStep("result");
+        setShowRestoreNotice(true);
       } else if (saved.step === "question" && restoredAnswers.length > 0) {
         setAnswers(restoredAnswers);
         setCurrentIndex(Math.min(Math.max(saved.currentIndex, 0), questions.length - 1));
         setStep("question");
+        setShowRestoreNotice(true);
       }
     } catch {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -70,9 +83,10 @@ export default function Home() {
     }
 
     const progress: SavedProgress = {
+      version: STORAGE_VERSION,
       step,
       currentIndex,
-      answerIds: answers.map((answer) => answer?.id ?? ""),
+      answerIds: answers.map((answer) => answer?.id ?? "").filter(Boolean),
     };
 
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -80,27 +94,38 @@ export default function Home() {
 
   function startTest() {
     window.localStorage.removeItem(STORAGE_KEY);
+    setIsAdvancing(false);
+    setShowRestoreNotice(false);
     setStep("question");
     setCurrentIndex(0);
     setAnswers([]);
   }
 
   function selectAnswer(answer: AnswerOption) {
+    if (isAdvancing) return;
+
     const nextAnswers = [...answers];
     nextAnswers[currentIndex] = answer;
     setAnswers(nextAnswers);
-
-    if (currentIndex >= questions.length - 1) {
-      setStep("result");
-      return;
-    }
+    setIsAdvancing(true);
+    setShowRestoreNotice(false);
 
     window.setTimeout(() => {
+      setIsAdvancing(false);
+
+      if (currentIndex >= questions.length - 1) {
+        setStep("result");
+        return;
+      }
+
       setCurrentIndex((index) => Math.min(index + 1, questions.length - 1));
-    }, 130);
+    }, 220);
   }
 
   function goBack() {
+    if (isAdvancing) return;
+
+    setShowRestoreNotice(false);
     setCurrentIndex((index) => Math.max(0, index - 1));
   }
 
@@ -116,12 +141,16 @@ export default function Home() {
             currentIndex={currentIndex}
             total={questions.length}
             selectedAnswerId={answers[currentIndex]?.id}
+            isAdvancing={isAdvancing}
+            showRestoreNotice={showRestoreNotice}
             onSelect={selectAnswer}
             onBack={goBack}
           />
         ) : null}
 
-        {step === "result" && calculated ? <ResultScreen calculated={calculated} onRestart={startTest} /> : null}
+        {step === "result" && calculated ? (
+          <ResultScreen calculated={calculated} showRestoreNotice={showRestoreNotice} onRestart={startTest} />
+        ) : null}
       </div>
     </main>
   );
